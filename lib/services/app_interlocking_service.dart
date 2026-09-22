@@ -18,11 +18,15 @@ class AppInterlockingService {
         final contactId = result['my_contact_id']?.toString().trim() ?? '';
         final serverUrl = result['server_url']?.toString().trim() ?? '';
         final contactsJson = result['contacts_json']?.toString().trim() ?? '';
+        final tasksJson = result['scheduled_tasks_json']?.toString().trim() ?? '';
 
         final prefs = await SharedPreferences.getInstance();
         if (contactsJson.isNotEmpty && contactsJson != '[]') {
           await prefs.setString('contacts_list', contactsJson);
           await prefs.setString('adlos_contacts_list', contactsJson);
+        }
+        if (tasksJson.isNotEmpty && tasksJson != '[]') {
+          await prefs.setString('scheduled_tasks', tasksJson);
         }
         if (contactId.isNotEmpty) {
           await prefs.setString('my_contact_id', contactId);
@@ -41,6 +45,7 @@ class AppInterlockingService {
             'my_contact_id': contactId,
             'server_url': serverUrl,
             'contacts_json': contactsJson,
+            'scheduled_tasks_json': tasksJson,
           };
         }
       }

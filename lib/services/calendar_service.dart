@@ -23,7 +23,12 @@ class CalendarService {
   Future<void> _initNotifications() async {
     try {
       const androidSettings = AndroidInitializationSettings('@mipmap/launcher_icon');
-      const initSettings = InitializationSettings(android: androidSettings);
+      const darwinSettings = DarwinInitializationSettings();
+      const initSettings = InitializationSettings(
+        android: androidSettings,
+        iOS: darwinSettings,
+        macOS: darwinSettings,
+      );
       await _notificationsPlugin.initialize(initSettings);
     } catch (e) {
       debugPrint("Fehler beim Initialisieren der Notifications: $e");

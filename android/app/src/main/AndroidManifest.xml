@@ -53,6 +53,8 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <package android:name="com.kaitech.adlos" />
+        <provider android:authorities="com.kaitech.adlos.provider" />
         <package android:name="com.example.adlos" />
         <provider android:authorities="com.example.adlos.provider" />
         <intent>

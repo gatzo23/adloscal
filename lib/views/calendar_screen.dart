@@ -857,20 +857,25 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF12121A),
       appBar: AppBar(
+        titleSpacing: 8,
         title: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 'assets/app_icon.png',
-                width: 32,
-                height: 32,
+                width: 26,
+                height: 26,
               ),
             ),
-            const SizedBox(width: 10),
-            const Text(
-              'AdlosCal',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22, color: Colors.white),
+            const SizedBox(width: 8),
+            const Flexible(
+              child: Text(
+                'AdlosCal',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
@@ -878,12 +883,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
         elevation: 0,
         actions: [
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+            padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 2.0),
             child: InkWell(
               onTap: _showEditProfileDialog,
               borderRadius: BorderRadius.circular(16),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFF6366F1),
                   borderRadius: BorderRadius.circular(16),
@@ -893,9 +898,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   children: [
                     const Icon(Icons.person, size: 14, color: Colors.white),
                     const SizedBox(width: 4),
-                    Text(
-                      PocketBaseSyncService.instance.myUsername,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 75),
+                      child: Text(
+                        PocketBaseSyncService.instance.myUsername,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
                     ),
                   ],
                 ),
@@ -903,11 +913,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.qr_code_scanner, color: Colors.white70),
+            padding: const EdgeInsets.all(6),
+            constraints: const BoxConstraints(),
+            icon: const Icon(Icons.qr_code_scanner, color: Colors.white70, size: 20),
             onPressed: () => _openQRModal(context, _refreshData),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: Colors.white70),
+            padding: const EdgeInsets.all(6),
+            constraints: const BoxConstraints(),
+            icon: const Icon(Icons.more_vert, color: Colors.white70, size: 20),
             color: const Color(0xFF1E1E2E),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             onSelected: (value) async {
