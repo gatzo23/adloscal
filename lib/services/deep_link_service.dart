@@ -93,6 +93,10 @@ class DeepLinkService {
         }
       }
 
+      final locationName = uri.queryParameters['location'] ?? uri.queryParameters['locationName'];
+      final lat = double.tryParse(uri.queryParameters['lat'] ?? uri.queryParameters['latitude'] ?? '');
+      final lon = double.tryParse(uri.queryParameters['lon'] ?? uri.queryParameters['longitude'] ?? '');
+
       final eventId = 'dl_${startDate.millisecondsSinceEpoch}_${cleanTitle.hashCode.abs()}';
       final event = CalendarEvent(
         id: eventId,
@@ -104,6 +108,9 @@ class DeepLinkService {
         creatorId: 'adlos_app',
         creatorName: personNames.isNotEmpty ? personNames.first : 'Adlos App',
         reminderMinutes: 30,
+        locationName: locationName,
+        latitude: lat,
+        longitude: lon,
       );
 
       await CalendarService.instance.addOrUpdateEvent(event);

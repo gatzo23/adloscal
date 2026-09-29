@@ -11,6 +11,9 @@ import '../services/deep_link_service.dart';
 import '../services/app_interlocking_service.dart';
 import '../components/qr_scanner_dialog.dart';
 import '../components/qr_invite_dialog.dart';
+import '../services/location_service.dart';
+import '../components/osm_map_preview.dart';
+import '../components/location_picker_dialog.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -191,6 +194,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
     bool isAllDay = existingEvent?.isAllDay ?? false;
     int reminderMins = existingEvent?.reminderMinutes ?? 30;
     String? photoBase64 = existingEvent?.photoBase64;
+    String? locationName = existingEvent?.locationName;
+    double? latitude = existingEvent?.latitude;
+    double? longitude = existingEvent?.longitude;
+    final locationController = TextEditingController(text: locationName ?? '');
+    bool isSearchingLocation = false;
+    List<LocationSearchResult> locationSuggestions = [];
 
     final List<String> selectedMemberIds = List.from(existingEvent?.assignedMemberIds ?? []);
     final List<String> selectedGroupIds = List.from(existingEvent?.assignedGroupIds ?? []);
@@ -499,6 +508,167 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                     const SizedBox(height: 14),
 
+                    // STANDORT / ORT (OPENSTREETMAP)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(Icons.location_on, color: Colors.tealAccent, size: 18),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Standort / Ort (OpenStreetMap)',
+                                  style: TextStyle(color: Colors.tealAccent, fontWeight: FontWeight.bold, fontSize: 13),
+                                ),
+                              ],
+                            ),
+                            TextButton.icon(
+                              icon: const Icon(Icons.map, size: 16, color: Colors.tealAccent),
+                              label: const Text('Auf Karte wählen', style: TextStyle(color: Colors.tealAccent, fontSize: 12)),
+                              onPressed: () async {
+                                final picked = await LocationPickerDialog.show(
+                                  context,
+                                  initialLocationName: locationName,
+                                  initialLatitude: latitude,
+                                  initialLongitude: longitude,
+                                );
+                                if (picked != null) {
+                                  setModalState(() {
+                                    locationName = picked.locationName;
+                                    latitude = picked.latitude;
+                                    longitude = picked.longitude;
+                                    locationController.text = picked.locationName;
+                                    locationSuggestions = [];
+                                  });
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: locationController,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: InputDecoration(
+                            labelText: 'Adresse oder Ort eingeben',
+                            labelStyle: const TextStyle(color: Colors.white70),
+                            hintText: 'z.B. Alexanderplatz, Berlin oder Praxis Dr. Müller',
+                            hintStyle: const TextStyle(color: Colors.white38),
+                            prefixIcon: const Icon(Icons.place_outlined, color: Colors.tealAccent),
+                            suffixIcon: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (isSearchingLocation)
+                                  const Padding(
+                                    padding: EdgeInsets.all(12),
+                                    child: SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.tealAccent),
+                                    ),
+                                  )
+                                else
+                                  IconButton(
+                                    icon: const Icon(Icons.search, color: Colors.tealAccent),
+                                    tooltip: 'Ort suchen',
+                                    onPressed: () async {
+                                      final q = locationController.text.trim();
+                                      if (q.length < 2) return;
+                                      setModalState(() => isSearchingLocation = true);
+                                      final results = await LocationService.instance.searchPlaces(q);
+                                      setModalState(() {
+                                        isSearchingLocation = false;
+                                        locationSuggestions = results;
+                                      });
+                                    },
+                                  ),
+                                if (locationController.text.isNotEmpty || latitude != null)
+                                  IconButton(
+                                    icon: const Icon(Icons.clear, color: Colors.white54, size: 18),
+                                    tooltip: 'Standort löschen',
+                                    onPressed: () {
+                                      setModalState(() {
+                                        locationController.clear();
+                                        locationName = null;
+                                        latitude = null;
+                                        longitude = null;
+                                        locationSuggestions = [];
+                                      });
+                                    },
+                                  ),
+                              ],
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFF2A2A3D),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                          onSubmitted: (val) async {
+                            if (val.trim().length < 2) return;
+                            setModalState(() => isSearchingLocation = true);
+                            final results = await LocationService.instance.searchPlaces(val.trim());
+                            setModalState(() {
+                              isSearchingLocation = false;
+                              locationSuggestions = results;
+                            });
+                          },
+                        ),
+                        if (locationSuggestions.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Container(
+                            constraints: const BoxConstraints(maxHeight: 140),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF232336),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.tealAccent.withValues(alpha: 0.3)),
+                            ),
+                            child: ListView.separated(
+                              shrinkWrap: true,
+                              itemCount: locationSuggestions.length,
+                              separatorBuilder: (_, _) => const Divider(color: Colors.white10, height: 1),
+                              itemBuilder: (ctx, idx) {
+                                final s = locationSuggestions[idx];
+                                return ListTile(
+                                  dense: true,
+                                  leading: const Icon(Icons.location_on, color: Colors.tealAccent, size: 18),
+                                  title: Text(
+                                    s.displayName,
+                                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  onTap: () {
+                                    setModalState(() {
+                                      locationName = s.displayName;
+                                      latitude = s.latitude;
+                                      longitude = s.longitude;
+                                      locationController.text = s.displayName;
+                                      locationSuggestions = [];
+                                    });
+                                  },
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                        if (latitude != null && longitude != null) ...[
+                          const SizedBox(height: 10),
+                          OsmMapPreview(
+                            latitude: latitude!,
+                            longitude: longitude!,
+                            locationName: locationName,
+                            height: 160,
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+
                     // GANZTÄGIG SWITCH
                     SwitchListTile(
                       title: const Text('Ganztägiger Termin', style: TextStyle(color: Colors.white)),
@@ -659,6 +829,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             colorValue: eventColor,
                             photoBase64: photoBase64,
                             isCompleted: existingEvent?.isCompleted ?? false,
+                            locationName: locationName != null && locationName!.isNotEmpty
+                                ? locationName
+                                : (locationController.text.trim().isNotEmpty
+                                    ? locationController.text.trim()
+                                    : null),
+                            latitude: latitude,
+                            longitude: longitude,
                           );
 
                           await CalendarService.instance.addOrUpdateEvent(event);
@@ -1469,6 +1646,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
+            if (evt.hasLocation)
+              const Padding(
+                padding: EdgeInsets.only(right: 4),
+                child: Icon(Icons.location_on, color: Colors.tealAccent, size: 12),
+              ),
             Expanded(
               child: Text(
                 evt.title,
@@ -1680,6 +1862,132 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         side: BorderSide(color: chipColor.withValues(alpha: 0.8)),
                       );
                     }),
+                  ],
+                ),
+              ],
+
+              // STANDORT (OPENSTREETMAP)
+              if (evt.hasLocation) ...[
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.location_on, color: Colors.tealAccent, size: 18),
+                        SizedBox(width: 6),
+                        Text('Standort (OpenStreetMap):', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    if (evt.hasCoordinates)
+                      TextButton.icon(
+                        icon: const Icon(Icons.directions, color: Colors.cyanAccent, size: 16),
+                        label: const Text('Route berechnen', style: TextStyle(color: Colors.cyanAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+                        onPressed: () {
+                          LocationService.instance.startRouteNavigation(
+                            latitude: evt.latitude!,
+                            longitude: evt.longitude!,
+                            title: evt.locationName ?? evt.title,
+                          );
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2A2A3D),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white10),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.place, color: Colors.tealAccent, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          evt.locationName ?? '${evt.latitude}, ${evt.longitude}',
+                          style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.3),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (evt.hasCoordinates) ...[
+                  const SizedBox(height: 10),
+                  OsmMapPreview(
+                    latitude: evt.latitude!,
+                    longitude: evt.longitude!,
+                    locationName: evt.locationName,
+                    height: 200,
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.teal,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                        icon: const Icon(Icons.directions, color: Colors.white, size: 18),
+                        label: const Text('Route starten', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                        onPressed: () {
+                          if (evt.hasCoordinates) {
+                            LocationService.instance.startRouteNavigation(
+                              latitude: evt.latitude!,
+                              longitude: evt.longitude!,
+                              title: evt.locationName ?? evt.title,
+                            );
+                          } else if (evt.locationName != null) {
+                            LocationService.instance.searchPlaces(evt.locationName!).then((results) {
+                              if (results.isNotEmpty) {
+                                LocationService.instance.startRouteNavigation(
+                                  latitude: results.first.latitude,
+                                  longitude: results.first.longitude,
+                                  title: evt.locationName,
+                                );
+                              }
+                            });
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Colors.tealAccent),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                        icon: const Icon(Icons.map, color: Colors.tealAccent, size: 18),
+                        label: const Text('In OSM öffnen', style: TextStyle(color: Colors.tealAccent, fontSize: 13, fontWeight: FontWeight.bold)),
+                        onPressed: () {
+                          if (evt.hasCoordinates) {
+                            LocationService.instance.openInOpenStreetMapApp(
+                              latitude: evt.latitude!,
+                              longitude: evt.longitude!,
+                              title: evt.locationName ?? evt.title,
+                            );
+                          } else if (evt.locationName != null) {
+                            LocationService.instance.searchPlaces(evt.locationName!).then((results) {
+                              if (results.isNotEmpty) {
+                                LocationService.instance.openInOpenStreetMapApp(
+                                  latitude: results.first.latitude,
+                                  longitude: results.first.longitude,
+                                  title: evt.locationName,
+                                );
+                              }
+                            });
+                          }
+                        },
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -1923,6 +2231,22 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             ),
                           ],
                         ),
+                        if (evt.hasLocation) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              const Icon(Icons.location_on, size: 14, color: Colors.tealAccent),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  evt.locationName ?? 'Standort auf Karte',
+                                  style: const TextStyle(color: Colors.tealAccent, fontSize: 12),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         if (evt.assignedMemberIds.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Wrap(

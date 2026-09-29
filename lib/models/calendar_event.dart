@@ -13,6 +13,9 @@ class CalendarEvent {
   final bool isCompleted;
   final int colorValue;
   final String? photoBase64;
+  final String? locationName;
+  final double? latitude;
+  final double? longitude;
 
   CalendarEvent({
     required this.id,
@@ -29,7 +32,16 @@ class CalendarEvent {
     this.isCompleted = false,
     this.colorValue = 0xFF6366F1,
     this.photoBase64,
+    this.locationName,
+    this.latitude,
+    this.longitude,
   });
+
+  bool get hasLocation =>
+      (locationName != null && locationName!.trim().isNotEmpty) ||
+      (latitude != null && longitude != null);
+
+  bool get hasCoordinates => latitude != null && longitude != null;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -46,6 +58,9 @@ class CalendarEvent {
         'isCompleted': isCompleted,
         'colorValue': colorValue,
         if (photoBase64 != null) 'photoBase64': photoBase64,
+        if (locationName != null && locationName!.isNotEmpty) 'locationName': locationName,
+        if (latitude != null) 'latitude': latitude,
+        if (longitude != null) 'longitude': longitude,
       };
 
   factory CalendarEvent.fromJson(Map<String, dynamic> json) {
@@ -76,6 +91,13 @@ class CalendarEvent {
       isCompleted: json['isCompleted'] == true,
       colorValue: json['colorValue'] is int ? json['colorValue'] : 0xFF6366F1,
       photoBase64: json['photoBase64']?.toString(),
+      locationName: json['locationName']?.toString(),
+      latitude: json['latitude'] is num
+          ? (json['latitude'] as num).toDouble()
+          : (json['latitude'] != null ? double.tryParse(json['latitude'].toString()) : null),
+      longitude: json['longitude'] is num
+          ? (json['longitude'] as num).toDouble()
+          : (json['longitude'] != null ? double.tryParse(json['longitude'].toString()) : null),
     );
   }
 
@@ -94,6 +116,9 @@ class CalendarEvent {
     bool? isCompleted,
     int? colorValue,
     String? photoBase64,
+    String? locationName,
+    double? latitude,
+    double? longitude,
   }) {
     return CalendarEvent(
       id: id ?? this.id,
@@ -110,6 +135,9 @@ class CalendarEvent {
       isCompleted: isCompleted ?? this.isCompleted,
       colorValue: colorValue ?? this.colorValue,
       photoBase64: photoBase64 ?? this.photoBase64,
+      locationName: locationName ?? this.locationName,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
     );
   }
 }

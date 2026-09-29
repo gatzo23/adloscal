@@ -131,6 +131,9 @@ class CalendarService {
                   reminderMinutes: 30,
                   creatorId: 'adlos_app',
                   creatorName: creator,
+                  locationName: task['locationName']?.toString() ?? task['location']?.toString(),
+                  latitude: task['latitude'] is num ? (task['latitude'] as num).toDouble() : (task['latitude'] != null ? double.tryParse(task['latitude'].toString()) : null),
+                  longitude: task['longitude'] is num ? (task['longitude'] as num).toDouble() : (task['longitude'] != null ? double.tryParse(task['longitude'].toString()) : null),
                 ));
               }
             }

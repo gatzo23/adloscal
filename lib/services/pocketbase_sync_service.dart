@@ -247,6 +247,13 @@ class PocketBaseSyncService {
         creatorId: senderId,
         creatorName: senderName,
         reminderMinutes: 30,
+        locationName: taskData['locationName']?.toString() ?? taskData['location']?.toString(),
+        latitude: taskData['latitude'] is num
+            ? (taskData['latitude'] as num).toDouble()
+            : (taskData['latitude'] != null ? double.tryParse(taskData['latitude'].toString()) : null),
+        longitude: taskData['longitude'] is num
+            ? (taskData['longitude'] as num).toDouble()
+            : (taskData['longitude'] != null ? double.tryParse(taskData['longitude'].toString()) : null),
       );
 
       await CalendarService.instance.addOrUpdateEvent(newEvent);
@@ -430,6 +437,9 @@ class PocketBaseSyncService {
             'room_key': roomKey,
             'assignedTo': [contact.name],
             'assignedToIds': [contact.id],
+            if (event.locationName != null && event.locationName!.isNotEmpty) 'locationName': event.locationName,
+            if (event.latitude != null) 'latitude': event.latitude,
+            if (event.longitude != null) 'longitude': event.longitude,
           });
 
           String textToSend = EncryptionHelper.encryptText(taskPayload, roomKey);
